@@ -14,7 +14,7 @@ supported.
 
 from __future__ import annotations
 
-from .report import _usd
+from .report import _usd, task_run_counts
 
 WIDTH = 1200
 HEIGHT = 630
@@ -168,7 +168,7 @@ def card_model(rep: dict, mined: bool = False) -> dict:
             }
         )
     n_tasks = sorted({e["metrics"]["n_tasks"] for e in entries})
-    per_task = sorted({e["metrics"]["min_runs_per_task"] for e in entries})
+    per_task = {n for e in entries for n in task_run_counts(e["metrics"]).values()}
     head = sentence(rep)
     command = COMMAND
     if mined and len(entries) == 1:
@@ -183,7 +183,7 @@ def card_model(rep: dict, mined: bool = False) -> dict:
         "more": max(0, len(rows) - MAX_ROWS),
         "k": k,
         "tasks": n_tasks[0] if len(n_tasks) == 1 else None,
-        "runs_per_task": per_task[0] if len(per_task) == 1 else None,
+        "runs_per_task": next(iter(per_task)) if len(per_task) == 1 else None,
         "total_runs": sum(e["metrics"]["n_runs"] for e in entries),
         "date": _date(entries),
         "simulated": any(e.get("simulated") for e in entries),

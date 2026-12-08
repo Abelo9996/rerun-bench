@@ -247,3 +247,33 @@ def test_verify_output_has_no_local_paths(tmp_path):
     out = _scrub_paths(text, ws_dir, task_root)
     assert str(tmp_path) not in out and str(home) not in out
     assert "<workspace>/a.py" in out and "<task>/verify.py" in out and "~/.venv" in out
+
+
+def test_report_after_resuming_a_subset_of_tasks(tmp_path, capsys):
+    base = ["run", "--agent", "mock", "--out", str(tmp_path), "--quiet", "--no-report"]
+    for name, repeated in (
+        ("left", "edit-config"),
+        ("right", "minimal-fix"),
+        ("copy", "edit-config"),
+    ):
+        args = [*base, "--run-id", name]
+        assert run_cli(*args, "--tasks", "edit-config,minimal-fix", "--runs", "1") == 0
+        assert run_cli(*args, "--tasks", repeated, "--runs", "3", "--resume") == 0
+
+    capsys.readouterr()
+    assert run_cli("report", str(tmp_path), "--format", "json") == 0
+    report = json.loads(capsys.readouterr().out)
+    for entry in report["entries"]:
+        assert entry["planned_runs"] == entry["metrics"]["n_runs"] == 4
+    for pair in report["comparison"]:
+        assert pair["same_tasks"]
+        assert pair["same_runs_per_task"] == ("right" not in (pair["a"], pair["b"]))
+
+    assert run_cli("report", str(tmp_path), "--format", "text") == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "Incomplete:" not in text
+    assert "not directly comparable" in text
+    target = tmp_path / "card.svg"
+    assert run_cli("card", str(tmp_path), "-o", str(target)) == 0
+    svg = target.read_text(encoding="utf-8")
+    assert "1 run each" not in svg

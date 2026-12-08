@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reports count the runs requested for each task when resuming part of a benchmark.
+  Comparisons flag differences in per-task sample sizes, and share cards show a uniform
+  count only when every task actually has that many runs.
 - `mine` recognizes existing relative checkouts such as `./example`, `../example` and
   `projects/example`. Use a full GitHub URL to select a remote with the same name as a local path.
 
