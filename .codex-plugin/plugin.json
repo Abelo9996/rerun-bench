@@ -1,6 +1,6 @@
 {
   "name": "rerun-bench",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Replay a repo's own past bug-fix commits (or a bundled suite) N times per agent and measure how consistent it is: pass rate, pass^k, flip rate and cost spread.",
   "author": {
     "name": "Abel Yagubyan",
