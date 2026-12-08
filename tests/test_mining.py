@@ -33,6 +33,47 @@ def _commit(repo: Path, message: str, files: dict[str, str]) -> str:
     return out.stdout.strip()
 
 
+@pytest.mark.parametrize("spec", ["./fixture", "projects/fixture", "../fixture"])
+def test_resolve_existing_relative_checkout(spec, tmp_path, monkeypatch):
+    cwd = tmp_path / "caller"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    checkout = Path(spec).resolve()
+    checkout.mkdir(parents=True)
+    _git(checkout, "init", "-q")
+    monkeypatch.setattr(mining, "free_bytes", lambda _: pytest.fail("unexpected clone"))
+    assert mining.resolve_repo(spec, tmp_path, 5) == checkout
+
+
+def test_missing_explicit_local_path_stays_local(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mining, "free_bytes", lambda _: pytest.fail("unexpected clone"))
+    with pytest.raises(mining.MineError, match="does not exist"):
+        mining.resolve_repo("./missing", tmp_path, 5)
+
+
+@pytest.mark.parametrize(
+    ("spec", "remote"),
+    [
+        ("owner/example", "https://github.com/owner/example"),
+        ("https://example.org/r.git", "https://example.org/r.git"),
+        ("git@example.org:owner/r.git", "git@example.org:owner/r.git"),
+    ],
+)
+def test_remote_mining_inputs_still_clone(spec, remote, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mining, "free_bytes", lambda _: mining.MIN_FREE_BYTES)
+    commands = []
+
+    def record(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", record)
+    assert mining.resolve_repo(spec, tmp_path, 5) == tmp_path / "clone"
+    assert commands[0][-2] == remote
+
+
 @pytest.fixture
 def fix_repo(tmp_path):
     """A repo whose newest commit fixes a bug and adds the test that proves it."""
