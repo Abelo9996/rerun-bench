@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .metrics import agent_metrics
-from .runner import load_results
+from .runner import load_results, planned_task_runs
 
 METRICS_URL = "https://github.com/Abelo9996/rerun-bench/blob/main/docs/METRICS.md"
 # The published lab: result sets, findings and how to submit your own.
@@ -46,8 +46,7 @@ def build(results_path: Path, k: int | None = None) -> dict:
                 diffs[(r["task_id"], r["run_index"])] = p.read_text(encoding="utf-8")
         m = agent_metrics(runs, diffs, k=common_k)
         models = sorted({r.get("model") for r in runs if r.get("model")})
-        planned_tasks = meta.get("tasks") or []
-        planned = len(planned_tasks) * int(meta.get("runs_per_task") or 0)
+        planned = sum(planned_task_runs(meta).values())
         entries.append(
             {
                 "run_id": meta["run_id"],
@@ -90,21 +89,34 @@ def compare(entries: list[dict]) -> list[dict]:
     for i, a in enumerate(entries):
         for b in entries[i + 1 :]:
             (alo, ahi), (blo, bhi) = a["metrics"]["pass_rate_ci95"], b["metrics"]["pass_rate_ci95"]
-            ta, tb = set(a["metrics"]["per_task"]), set(b["metrics"]["per_task"])
+            counts_a = task_run_counts(a["metrics"])
+            counts_b = task_run_counts(b["metrics"])
             out.append(
                 {
                     "a": a["run_id"],
                     "b": b["run_id"],
                     "intervals_overlap": alo <= bhi and blo <= ahi,
-                    "same_tasks": ta == tb,
-                    "same_runs_per_task": a["metrics"]["min_runs_per_task"]
-                    == b["metrics"]["min_runs_per_task"],
+                    "same_tasks": counts_a.keys() == counts_b.keys(),
+                    "same_runs_per_task": counts_a == counts_b,
                 }
             )
     return out
 
 
 # ---- formatting helpers ----------------------------------------------------------------
+
+
+def task_run_counts(metrics: dict) -> dict[str, int]:
+    return {
+        task: values.get("n", metrics["min_runs_per_task"])
+        for task, values in metrics["per_task"].items()
+    }
+
+
+def _run_count_label(metrics: dict) -> str:
+    counts = task_run_counts(metrics).values()
+    low, high = min(counts), max(counts)
+    return str(low) if low == high else f"{low}-{high}"
 
 
 def _pct(x: float | None, digits: int = 0) -> str:
@@ -194,7 +206,7 @@ def warnings(e: dict) -> list[str]:
             f"with `run --run-id {e['run_id']} --resume` and the same options."
         )
     if m["min_runs_per_task"] < 2:
-        out.append("1 run per task: flip rate and spread need at least 2 runs per task.")
+        out.append("Tasks with only 1 run need a second run to measure flip rate and spread.")
     if not e.get("simulated"):
         if m["cost_reported_runs"] == 0:
             out.append(
@@ -335,7 +347,7 @@ def _reliability_cells(e: dict) -> list[str]:
     return [
         _name(e),
         e.get("cli_version") or "n/a",
-        str(m["min_runs_per_task"]),
+        _run_count_label(m),
         f"{_pct(m['pass_rate'])} {_ci(m['pass_rate_ci95'])}",
         _pct(m["pass_hat_k"]),
         _pct(m["pass_at_k"]),
@@ -475,8 +487,8 @@ def flip_sentence(entry: dict) -> str:
     """'replayed N of your past fixes, M runs each: A fixed reliably, B flaky, C never'."""
     m = entry["metrics"]
     c = flip_counts(entry)
-    runs = m["min_runs_per_task"]
-    run_word = "run" if runs == 1 else "runs"
+    runs = _run_count_label(m)
+    run_word = "run" if runs == "1" else "runs"
     n = m["n_tasks"]
     parts = [f"{c['fixed']} fixed reliably", f"{c['flaky']} flaky"]
     if c["never"]:
@@ -718,7 +730,7 @@ def to_html(rep: dict) -> str:
             "<tr>"
             + name_td
             + f"<td>{e(ent.get('cli_version') or 'n/a')}</td>"
-            + _td(str(m["min_runs_per_task"]), m["min_runs_per_task"])
+            + _td(_run_count_label(m), m["min_runs_per_task"])
             + _td(f"{_pct(m['pass_rate'])} {_ci(m['pass_rate_ci95'])}", m["pass_rate"])
             + _td(_pct(m["pass_hat_k"]), m["pass_hat_k"])
             + _td(_pct(m["pass_at_k"]), m["pass_at_k"])

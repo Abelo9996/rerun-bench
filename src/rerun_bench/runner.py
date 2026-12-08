@@ -212,6 +212,13 @@ def run_benchmark(
     return out_dir
 
 
+def planned_task_runs(meta: dict) -> dict[str, int]:
+    """Read per-task targets, including the original uniform-plan metadata format."""
+    if "planned_task_runs" in meta:
+        return dict(meta["planned_task_runs"])
+    return dict.fromkeys(meta.get("tasks") or [], int(meta.get("runs_per_task") or 0))
+
+
 def _resume(
     adapter: Adapter, plan: RunPlan, out_dir: Path, progress: Callable[[dict], None] | None
 ) -> Path:
@@ -224,8 +231,12 @@ def _resume(
     )
     done = {(r["task_id"], r["run_index"]) for r in done_rows}
     jobs = [(t, i) for i in range(plan.runs) for t in plan.tasks if (t.id, i) not in done]
-    meta["runs_per_task"] = max(int(meta.get("runs_per_task") or 0), plan.runs)
-    meta["tasks"] = list(dict.fromkeys([*meta.get("tasks", []), *(t.id for t in plan.tasks)]))
+    targets = planned_task_runs(meta)
+    for task in plan.tasks:
+        targets[task.id] = max(targets.get(task.id, 0), plan.runs)
+    meta["planned_task_runs"] = targets
+    meta["runs_per_task"] = max(targets.values(), default=plan.runs)
+    meta["tasks"] = list(targets)
     cli_version = adapter.version()
     if cli_version != meta.get("cli_version"):
         meta.setdefault("cli_versions_seen", [meta.get("cli_version")])
