@@ -141,17 +141,13 @@ def is_git_repo(path: Path) -> bool:
     )
 
 
-def looks_like_url(spec: str) -> bool:
-    return (
-        "://" in spec
-        or spec.startswith("git@")
-        or bool(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", spec))
-    )
+def _explicit_remote(spec: str) -> bool:
+    return "://" in spec or spec.startswith("git@")
 
 
 def clone_url(spec: str) -> str:
-    """Normalize a GitHub shorthand (``owner/repo``) to an https URL; pass URLs through."""
-    if "://" in spec or spec.startswith("git@"):
+    """Expand owner/repo shorthand while preserving explicit paths and remote URLs."""
+    if _explicit_remote(spec) or spec.startswith(("./", "../")):
         return spec
     if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", spec):
         return f"https://github.com/{spec}"
@@ -165,11 +161,14 @@ def resolve_repo(spec: str, scratch: Path, commits: int) -> Path:
     ``owner/repo`` shorthand is cloned. The clone is deep enough to see ``commits`` history
     plus headroom, so parents of the oldest candidates are present.
     """
-    local = Path(spec).expanduser()
-    if not looks_like_url(spec) and local.exists():
-        if not is_git_repo(local):
-            raise MineError(f"{local} is not a git repository")
-        return local.resolve()
+    if not _explicit_remote(spec):
+        local = Path(spec).expanduser()
+        if local.exists():
+            if not is_git_repo(local):
+                raise MineError(f"{local} is not a git repository")
+            return local.resolve()
+        if local.is_absolute() or spec.startswith(("./", "../", ".\\", "..\\")):
+            raise MineError(f"local repository does not exist: {spec}")
     if free_bytes(scratch) < MIN_FREE_BYTES:
         raise MineError("less than 3 GB free; refusing to clone (clean up and retry)")
     url = clone_url(spec)

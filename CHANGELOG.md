@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `mine` recognizes existing relative checkouts such as `./example`, `../example` and
+  `projects/example`. Use a full GitHub URL to select a remote with the same name as a local path.
+
 ## 0.3.0 - 2026-10-23
 
 ### Added
