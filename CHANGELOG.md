@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+## 0.3.1
+
 ### Fixed
 
 - `mine` recognizes existing relative checkouts such as `./example`, `../example` and
