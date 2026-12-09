@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Documentation
+
+- Open the individual run records from each October mining result and inspect a passing patch.
+
 ### Fixed
 
 - Reports count the runs requested for each task when resuming part of a benchmark.
