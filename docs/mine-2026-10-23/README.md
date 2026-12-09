@@ -18,16 +18,18 @@ by side (diff, failing test output, wall time, tokens).
 
 | Repository | Deps installed | Pass rate | pass^3 | Flip | Median cost/run |
 |---|---|---|---|---|---|
-| [cachetools](https://github.com/tkem/cachetools) (Python) | none needed | 100% (9/9) | 100% | 0% | $0.2367 |
-| [inflection](https://github.com/jpvanhal/inflection) (Python) | none needed | 100% (9/9) | 100% | 0% | $0.1136 |
-| [furl](https://github.com/gruns/furl) (Python) | `uv pip install .` (0.5s) | 100% (6/6) | 100% | 0% | $0.1734 |
-| [sindresorhus/slugify](https://github.com/sindresorhus/slugify) (JavaScript) | `npm install` (2.8s) | 100% (6/6) | 100% | 0% | $0.1543 |
+| [cachetools](https://github.com/tkem/cachetools) (Python) | none needed | [100% (9/9)](cachetools/runs.jsonl) | 100% | 0% | $0.2367 |
+| [inflection](https://github.com/jpvanhal/inflection) (Python) | none needed | [100% (9/9)](inflection/runs.jsonl) | 100% | 0% | $0.1136 |
+| [furl](https://github.com/gruns/furl) (Python) | `uv pip install .` (0.5s) | [100% (6/6)](furl/runs.jsonl) | 100% | 0% | $0.1734 |
+| [sindresorhus/slugify](https://github.com/sindresorhus/slugify) (JavaScript) | `npm install` (2.8s) | [100% (6/6)](slugify/runs.jsonl) | 100% | 0% | $0.1543 |
 
-![cachetools card](cachetools-card.png)
+Select a pass count to inspect its individual runs. For example, the first cachetools fix restored the key used by a cached method. All three attempts passed the hidden check. The [first passing diff](cachetools/diffs/fix-218-fix-and-properly-document-cached-18e5930c-2/run000.diff) shows the change to `_cachedmethod.py`.
 
-![furl card](furl-card.png)
+[![cachetools replay: all 3 fixes passed on all three attempts. Median cost $0.2367 per run.](cachetools-card.png)](cachetools/runs.jsonl)
 
-![slugify card](slugify-card.png)
+[![furl replay: all 2 fixes passed on all three attempts. Median cost $0.1734 per run.](furl-card.png)](furl/runs.jsonl)
+
+[![slugify replay: all 2 fixes passed on all three attempts. Median cost $0.1543 per run.](slugify-card.png)](slugify/runs.jsonl)
 
 The 95% interval is wide (down to [61, 100]) because each repository is a small sample; it is
 not evidence of flakiness. Raw run records are in `<repo>/runs.jsonl` and each run's diff is
