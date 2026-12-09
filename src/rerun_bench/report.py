@@ -46,7 +46,8 @@ def build(results_path: Path, k: int | None = None) -> dict:
                 diffs[(r["task_id"], r["run_index"])] = p.read_text(encoding="utf-8")
         m = agent_metrics(runs, diffs, k=common_k)
         models = sorted({r.get("model") for r in runs if r.get("model")})
-        planned = sum(planned_task_runs(meta).values())
+        targets = planned_task_runs(meta)
+        planned = sum(targets.values())
         entries.append(
             {
                 "run_id": meta["run_id"],
@@ -57,6 +58,11 @@ def build(results_path: Path, k: int | None = None) -> dict:
                 "started_at": meta.get("started_at"),
                 "simulated": meta["agent"] == "mock",
                 "planned_runs": planned or None,
+                "unmeasured_tasks": sorted(
+                    task
+                    for task, count in targets.items()
+                    if count > 0 and task not in m["per_task"]
+                ),
                 "stopped": meta.get("stopped"),
                 "metrics": m,
             }
@@ -205,6 +211,8 @@ def warnings(e: dict) -> list[str]:
             f"Incomplete: {m['n_runs']} of {planned} planned runs recorded{why}. Continue "
             f"with `run --run-id {e['run_id']} --resume` and the same options."
         )
+    if e.get("unmeasured_tasks"):
+        out.append("No recorded attempts for: " + ", ".join(e["unmeasured_tasks"]) + ".")
     if m["min_runs_per_task"] < 2:
         out.append("Tasks with only 1 run need a second run to measure flip rate and spread.")
     if not e.get("simulated"):

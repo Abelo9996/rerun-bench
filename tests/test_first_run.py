@@ -257,3 +257,17 @@ def test_incomplete_run_is_flagged(tmp_path, capsys):
     runs.write_text("\n".join(runs.read_text().splitlines()[:2]) + "\n")
     text = report_mod.to_text(report_mod.build(tmp_path))
     assert "Incomplete: 2 of 3 planned runs" in " ".join(text.split()) and "--resume" in text
+
+
+def test_partially_recorded_plan_names_unmeasured_tasks(tmp_path):
+    args = ["run", "--agent", "mock", "--tasks", "edit-config,add-cli-flag", "--runs", "2"]
+    assert run_cli(*args, "--out", str(tmp_path), "--run-id", "r", "--quiet", "--no-report") == 0
+    runs = tmp_path / "r" / "runs.jsonl"
+    rows = [
+        row for row in runs.read_text().splitlines() if json.loads(row)["task_id"] == "edit-config"
+    ]
+    runs.write_text("\n".join(rows) + "\n")
+    report = report_mod.build(tmp_path)
+    assert report["entries"][0]["unmeasured_tasks"] == ["add-cli-flag"]
+    assert report["tasks"] == ["edit-config"]
+    assert "No recorded attempts for: add-cli-flag." in " ".join(report_mod.to_text(report).split())
