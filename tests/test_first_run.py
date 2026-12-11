@@ -205,6 +205,33 @@ def _two_mock_runs(tmp_path):
     return report_mod.build(tmp_path)
 
 
+def test_report_announces_when_unequal_attempt_counts_limit_k(tmp_path, capsys):
+    for run_id, attempts in (("short", "2"), ("long", "4")):
+        assert (
+            run_cli(
+                "run",
+                "--agent",
+                "mock",
+                "--tasks",
+                "edit-config",
+                "--runs",
+                attempts,
+                "--out",
+                str(tmp_path),
+                "--run-id",
+                run_id,
+                "--quiet",
+                "--no-report",
+            )
+            == 0
+        )
+    capsys.readouterr()
+    assert run_cli("report", str(tmp_path), "--format", "json", "--k", "3") == 0
+    result = capsys.readouterr()
+    assert json.loads(result.out)["k"] == 2
+    assert "Requested k=3. Using k=2" in result.err
+
+
 def test_text_report_fits_80_columns_and_explains_metrics(tmp_path, capsys):
     rep = _two_mock_runs(tmp_path)
     text = report_mod.to_text(rep)
