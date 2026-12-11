@@ -310,3 +310,8 @@ def test_markdown_table_preserves_columns_with_a_pipe_in_a_label():
         "|---|---|",
         "| line 1 line 2 | P |",
     ]
+
+
+def test_markdown_table_keeps_a_backslash_before_a_literal_pipe():
+    table = report_mod._md_table(["Task", "Result"], [[r"logs\|run", "Pass"]])
+    assert table[-1] == r"| logs&#92;\|run | Pass |"

@@ -427,7 +427,7 @@ COST_HEAD = [
 
 def _md_table(head: list[str], rows: list[list[str]]) -> list[str]:
     def cell(value: str) -> str:
-        return " ".join(value.splitlines()).replace("|", r"\|")
+        return " ".join(value.splitlines()).replace("\\", "&#92;").replace("|", r"\|")
 
     out = ["| " + " | ".join(cell(value) for value in head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(cell(value) for value in row) + " |" for row in rows]
