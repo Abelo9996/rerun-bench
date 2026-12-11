@@ -771,13 +771,17 @@ def to_html(rep: dict) -> str:
     }
     cost_head = "".join(_th(c, cost_tips.get(c, "")) for c in COST_HEAD)
     t_head = "<th>Task</th>" + "".join(f"<th>{e(_name(x))}</th>" for x in rep["entries"])
+    planned_only = {task for entry in rep["entries"] for task in entry.get("unmeasured_tasks", [])}
     t_rows = []
-    for tid in rep["tasks"]:
+    for tid in sorted(set(rep["tasks"]) | planned_only):
         tds = [f"<td>{e(tid)}</td>"]
         for ent in rep["entries"]:
             t = ent["metrics"]["per_task"].get(tid)
             if not t:
-                tds.append("<td class='small'>not run</td>")
+                label = (
+                    "planned, no attempts" if tid in ent.get("unmeasured_tasks", []) else "not run"
+                )
+                tds.append(f"<td class='small'>{label}</td>")
                 continue
             sim = t["approach_similarity"]
             tip = (
