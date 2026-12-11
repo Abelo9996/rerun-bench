@@ -319,8 +319,22 @@ def test_markdown_table_keeps_a_backslash_before_a_literal_pipe():
 
 def test_report_accepts_a_null_diff_path(tmp_path):
     out = tmp_path / "results"
-    assert run_cli("run", "--agent", "mock", "--runs", "1", "--out", str(out),
-                   "--run-id", "report-null-diff", "--quiet", "--no-report") == 0
+    assert (
+        run_cli(
+            "run",
+            "--agent",
+            "mock",
+            "--runs",
+            "1",
+            "--out",
+            str(out),
+            "--run-id",
+            "report-null-diff",
+            "--quiet",
+            "--no-report",
+        )
+        == 0
+    )
     path = out / "report-null-diff" / "runs.jsonl"
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     rows[0]["diff_path"] = None
