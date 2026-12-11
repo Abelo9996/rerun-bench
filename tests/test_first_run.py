@@ -302,3 +302,11 @@ def test_partially_recorded_plan_names_unmeasured_tasks(tmp_path):
     assert "<td>add-cli-flag</td><td class='small'>planned, no attempts</td>" in html
     assert "add-cli-flag  planned, no attempts" in report_mod.to_text(report, per_task=True)
     assert "| add-cli-flag | planned, no attempts |" in report_mod.to_markdown(report)
+
+
+def test_markdown_table_preserves_columns_with_a_pipe_in_a_label():
+    assert report_mod._md_table(["Task", "Agent | model"], [["line 1\nline 2", "P"]]) == [
+        r"| Task | Agent \| model |",
+        "|---|---|",
+        "| line 1 line 2 | P |",
+    ]
