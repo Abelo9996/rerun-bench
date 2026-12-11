@@ -300,3 +300,5 @@ def test_partially_recorded_plan_names_unmeasured_tasks(tmp_path):
     assert "No recorded attempts for: add-cli-flag." in " ".join(report_mod.to_text(report).split())
     html = report_mod.to_html(report)
     assert "<td>add-cli-flag</td><td class='small'>planned, no attempts</td>" in html
+    assert "add-cli-flag  planned, no attempts" in report_mod.to_text(report, per_task=True)
+    assert "| add-cli-flag | planned, no attempts |" in report_mod.to_markdown(report)
