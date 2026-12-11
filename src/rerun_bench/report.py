@@ -672,7 +672,8 @@ overflow-wrap:normal}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:600;font-size:12px;color:var(--muted);
 position:sticky;top:0;background:var(--card)}
-th button{font:inherit;color:inherit;text-align:inherit;border:0;padding:0;background:none;cursor:pointer}
+th button{font:inherit;color:inherit;text-align:inherit;border:0;
+padding:0;background:none;cursor:pointer}
 th[data-dir="asc"]::after{content:" \\2191"}th[data-dir="desc"]::after{content:" \\2193"}
 tr:last-child td{border-bottom:none}
 .dots{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}
@@ -847,11 +848,13 @@ def to_html(rep: dict) -> str:
 {notes_html}
 <h2>Reliability</h2>
 {comp_html}
-<div class="wrap" role="region" tabindex="0" aria-label="Reliability"><table class="sortable" id="leaderboard"><thead><tr>{rel_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Reliability">
+<table class="sortable" id="leaderboard"><thead><tr>{rel_head}</tr></thead>
 <tbody>{"".join(rel_rows)}</tbody></table></div>
 <p class="legend">Activate a column button to sort. Hover a column name for its meaning.</p>
 <h2>Cost and run-to-run spread</h2>
-<div class="wrap" role="region" tabindex="0" aria-label="Cost and run-to-run spread"><table class="sortable" id="cost"><thead><tr>{cost_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Cost and run-to-run spread">
+<table class="sortable" id="cost"><thead><tr>{cost_head}</tr></thead>
 <tbody>{"".join(cost_rows)}</tbody></table></div>
 <p class="legend">n/a means the agent CLI did not report the value; it is never counted as
 zero.</p>
@@ -859,7 +862,8 @@ zero.</p>
 <p class="legend">Each square is one run, in run order: green passed, red failed. Hover a cell
 for the 95% interval, flip rate, cost and wall-time CV, and approach similarity.</p>
 <p><input id="taskfilter" placeholder="Filter tasks" aria-label="Filter tasks"></p>
-<div class="wrap" role="region" tabindex="0" aria-label="Per-task consistency"><table class="sortable" id="tasks"><thead><tr>{t_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Per-task consistency">
+<table class="sortable" id="tasks"><thead><tr>{t_head}</tr></thead>
 <tbody>{"".join(t_rows)}</tbody></table></div>
 <h2>Metric definitions</h2>
 <dl class="defs">
