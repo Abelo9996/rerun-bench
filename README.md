@@ -8,7 +8,12 @@ English | [简体中文](README.zh-CN.md)
 
 Coding agent benchmark for Git repositories. Replay a bug fix across multiple runs and see which tests pass consistently. Includes results from 4 projects.
 
-[![rerun-bench mine card for cachetools: replayed 3 of your past fixes, 3 runs each, 3 fixed reliably, 0 flaky. Claude Code with claude-opus-5-5: pass rate 100% [70, 100], pass^3 100%, flip rate 0%, median cost $0.2367 per run.](docs/mine-2026-10-23/cachetools-card.png)](docs/mine-2026-10-23/README.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/recorded-result.png">
+  <img src="docs/workflow.gif" alt="The cachetools replay checks each repair across three runs and links the first passing patch." width="880">
+</picture>
+
+[Recorded cachetools runs](docs/mine-2026-10-23/cachetools/runs.jsonl) · [Compare all four projects](docs/mine-2026-10-23/) · [Download the interactive view](docs/recorded-result.html).
 
 ```sh
 uvx rerun-bench mine .     # mine this repo's fix commits, replay them against your agent, lead with the flip
