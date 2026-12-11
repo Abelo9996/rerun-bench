@@ -298,3 +298,5 @@ def test_partially_recorded_plan_names_unmeasured_tasks(tmp_path):
     assert report["entries"][0]["unmeasured_tasks"] == ["add-cli-flag"]
     assert report["tasks"] == ["edit-config"]
     assert "No recorded attempts for: add-cli-flag." in " ".join(report_mod.to_text(report).split())
+    html = report_mod.to_html(report)
+    assert "<td>add-cli-flag</td><td class='small'>planned, no attempts</td>" in html
