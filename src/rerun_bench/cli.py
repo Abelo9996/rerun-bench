@@ -439,6 +439,12 @@ def cmd_report(args) -> int:
             file=sys.stderr,
         )
         return 2
+    if args.k is not None and rep["k"] < args.k:
+        print(
+            f"Requested k={args.k}. Using k={rep['k']}, the fewest recorded runs for "
+            "any task in the comparison.",
+            file=sys.stderr,
+        )
     fmt = args.format
     if fmt is None:
         fmt = "text" if (not args.output and sys.stdout.isatty()) else "md"
