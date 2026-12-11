@@ -6,7 +6,9 @@ English | [简体中文](README.zh-CN.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-**Does your agent reproduce your own past bug fixes, or only sometimes?**
+Coding agent benchmark for Git repositories. Replay a bug fix across multiple runs and see which tests pass consistently. Includes results from 4 projects.
+
+[![rerun-bench mine card for cachetools: replayed 3 of your past fixes, 3 runs each, 3 fixed reliably, 0 flaky. Claude Code with claude-opus-5-5: pass rate 100% [70, 100], pass^3 100%, flip rate 0%, median cost $0.2367 per run.](docs/mine-2026-10-23/cachetools-card.png)](docs/mine-2026-10-23/README.md)
 
 ```sh
 uvx rerun-bench mine .     # mine this repo's fix commits, replay them against your agent, lead with the flip
@@ -27,7 +29,6 @@ It reproduced every fix reliably: 30 of 30 runs passed, flip rate 0%, median cos
 $0.24 per run. No fix flipped; when one does, the report shows the passing and failing run side
 by side. Details: [docs/mine-2026-10-23](docs/mine-2026-10-23/README.md).
 
-[![rerun-bench mine card for cachetools: replayed 3 of your past fixes, 3 runs each, 3 fixed reliably, 0 flaky. Claude Code with claude-opus-5-5: pass rate 100% [70, 100], pass^3 100%, flip rate 0%, median cost $0.2367 per run.](docs/mine-2026-10-23/cachetools-card.png)](docs/mine-2026-10-23/README.md)
 
 For a single test you keep seeing flake on:
 `uvx rerun-bench from-test . tests/test_thing.py`. Or benchmark a fixed suite instead of your
