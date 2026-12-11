@@ -416,7 +416,12 @@ def load_results(path: Path) -> list[tuple[dict, list[dict]]]:
         runs_path = meta_path.parent / "runs.jsonl"
         if not runs_path.is_file():
             continue
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise ValueError(f"{meta_path}: invalid result metadata ({error})") from error
+        if not isinstance(meta, dict):
+            raise ValueError(f"{meta_path}: expected a JSON object for result metadata")
         meta["_dir"] = str(meta_path.parent)
         found.append((meta, _read_runs(runs_path)))
     return found
