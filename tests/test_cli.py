@@ -277,3 +277,17 @@ def test_report_after_resuming_a_subset_of_tasks(tmp_path, capsys):
     assert run_cli("card", str(tmp_path), "-o", str(target)) == 0
     svg = target.read_text(encoding="utf-8")
     assert "1 run each" not in svg
+
+
+def test_report_names_invalid_archived_metadata(tmp_path, capsys):
+    result = tmp_path / "old-result"
+    result.mkdir()
+    metadata = result / "meta.json"
+    (result / "runs.jsonl").write_text("{}", encoding="utf-8")
+    report = tmp_path / "report.html"
+    for invalid in ('{"tasks":', "[]"):
+        metadata.write_text(invalid, encoding="utf-8")
+        assert run_cli("report", str(tmp_path), "-o", str(report)) == 2
+        error = capsys.readouterr().err
+        assert str(metadata) in error and "result metadata" in error
+        assert not report.exists()
