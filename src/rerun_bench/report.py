@@ -665,12 +665,15 @@ main{max-width:1100px;margin:0 auto;padding:24px 16px 64px;overflow-wrap:anywher
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:32px 0 8px}
 p.sub{color:var(--muted);margin:0 0 16px}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.wrap:focus-visible,th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;
 overflow-wrap:normal}
 th:first-child,td:first-child{text-align:left}
-th{font-weight:600;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;
+th{font-weight:600;font-size:12px;color:var(--muted);
 position:sticky;top:0;background:var(--card)}
+th button{font:inherit;color:inherit;text-align:inherit;border:0;
+padding:0;background:none;cursor:pointer}
 th[data-dir="asc"]::after{content:" \\2191"}th[data-dir="desc"]::after{content:" \\2193"}
 tr:last-child td{border-bottom:none}
 .dots{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}
@@ -699,9 +702,14 @@ dl.defs dt{font-weight:600}dl.defs dd{margin:0;color:var(--muted)}
 JS = """
 document.querySelectorAll('table.sortable').forEach(function(t){
   t.querySelectorAll('th').forEach(function(th,i){
-    th.addEventListener('click',function(){
+    th.querySelector('button').addEventListener('click',function(){
       var dir=th.dataset.dir==='desc'?'asc':'desc';
-      t.querySelectorAll('th').forEach(function(o){delete o.dataset.dir});th.dataset.dir=dir;
+      t.querySelectorAll('th').forEach(function(o){
+        delete o.dataset.dir;
+        o.removeAttribute('aria-sort');
+      });
+      th.dataset.dir=dir;
+      th.setAttribute('aria-sort',dir==='asc'?'ascending':'descending');
       var rows=Array.from(t.tBodies[0].rows);
       rows.sort(function(a,b){
         var x=a.cells[i].dataset.v, y=b.cells[i].dataset.v;
@@ -741,7 +749,7 @@ def _dots(outs: list[bool]) -> str:
 
 def _th(label: str, tip: str = "") -> str:
     t = f' title="{html.escape(tip)}"' if tip else ""
-    return f"<th{t}>{html.escape(label)}</th>"
+    return f'<th scope="col"><button type="button"{t}>{html.escape(label)}</button></th>'
 
 
 def to_html(rep: dict) -> str:
@@ -790,7 +798,7 @@ def to_html(rep: dict) -> str:
         "Approach sim.": "1.0 means every passing run made the same edit.",
     }
     cost_head = "".join(_th(c, cost_tips.get(c, "")) for c in COST_HEAD)
-    t_head = "<th>Task</th>" + "".join(f"<th>{e(_name(x))}</th>" for x in rep["entries"])
+    t_head = _th("Task") + "".join(_th(_name(x)) for x in rep["entries"])
     t_rows = []
     for tid in _report_task_ids(rep):
         tds = [f"<td>{e(tid)}</td>"]
@@ -840,11 +848,13 @@ def to_html(rep: dict) -> str:
 {notes_html}
 <h2>Reliability</h2>
 {comp_html}
-<div class="wrap"><table class="sortable" id="leaderboard"><thead><tr>{rel_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Reliability">
+<table class="sortable" id="leaderboard"><thead><tr>{rel_head}</tr></thead>
 <tbody>{"".join(rel_rows)}</tbody></table></div>
-<p class="legend">Click a column to sort. Hover a column name for its meaning.</p>
+<p class="legend">Activate a column button to sort. Hover a column name for its meaning.</p>
 <h2>Cost and run-to-run spread</h2>
-<div class="wrap"><table class="sortable" id="cost"><thead><tr>{cost_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Cost and run-to-run spread">
+<table class="sortable" id="cost"><thead><tr>{cost_head}</tr></thead>
 <tbody>{"".join(cost_rows)}</tbody></table></div>
 <p class="legend">n/a means the agent CLI did not report the value; it is never counted as
 zero.</p>
@@ -852,7 +862,8 @@ zero.</p>
 <p class="legend">Each square is one run, in run order: green passed, red failed. Hover a cell
 for the 95% interval, flip rate, cost and wall-time CV, and approach similarity.</p>
 <p><input id="taskfilter" placeholder="Filter tasks" aria-label="Filter tasks"></p>
-<div class="wrap"><table class="sortable" id="tasks"><thead><tr>{t_head}</tr></thead>
+<div class="wrap" role="region" tabindex="0" aria-label="Per-task consistency">
+<table class="sortable" id="tasks"><thead><tr>{t_head}</tr></thead>
 <tbody>{"".join(t_rows)}</tbody></table></div>
 <h2>Metric definitions</h2>
 <dl class="defs">
