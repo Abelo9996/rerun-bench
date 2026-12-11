@@ -315,3 +315,15 @@ def test_markdown_table_preserves_columns_with_a_pipe_in_a_label():
 def test_markdown_table_keeps_a_backslash_before_a_literal_pipe():
     table = report_mod._md_table(["Task", "Result"], [[r"logs\|run", "Pass"]])
     assert table[-1] == r"| logs&#92;\|run | Pass |"
+
+
+def test_report_accepts_a_null_diff_path(tmp_path):
+    out = tmp_path / "results"
+    assert run_cli("run", "--agent", "mock", "--runs", "1", "--out", str(out),
+                   "--run-id", "report-null-diff", "--quiet", "--no-report") == 0
+    path = out / "report-null-diff" / "runs.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows[0]["diff_path"] = None
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    assert report_mod.build(out)["entries"]
+    assert "no diff recorded" in report_mod._diff_for(path.parent, rows[0])

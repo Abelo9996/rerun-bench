@@ -41,8 +41,8 @@ def build(results_path: Path, k: int | None = None) -> dict:
         base = Path(meta["_dir"])
         diffs = {}
         for r in runs:
-            p = base / r.get("diff_path", "")
-            if r.get("diff_path") and p.is_file():
+            diff_path = r.get("diff_path")
+            if diff_path and (p := base / diff_path).is_file():
                 diffs[(r["task_id"], r["run_index"])] = p.read_text(encoding="utf-8")
         m = agent_metrics(runs, diffs, k=common_k)
         models = sorted({r.get("model") for r in runs if r.get("model")})
@@ -644,8 +644,8 @@ def to_flip_text(path: Path, k: int | None = None) -> str:
 def _diff_for(primary_dir: Path | None, run: dict) -> str:
     if not primary_dir:
         return "    (diff unavailable)"
-    p = primary_dir / run.get("diff_path", "")
-    if run.get("diff_path") and p.is_file():
+    diff_path = run.get("diff_path")
+    if diff_path and (p := primary_dir / diff_path).is_file():
         return _truncate_diff(p.read_text(encoding="utf-8"))
     return "    (no diff recorded)"
 
