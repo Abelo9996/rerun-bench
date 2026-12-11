@@ -715,7 +715,8 @@ document.querySelectorAll('table.sortable').forEach(function(t){
         var x=a.cells[i].dataset.v, y=b.cells[i].dataset.v;
         if(x===undefined||y===undefined){x=a.cells[i].textContent;y=b.cells[i].textContent;
           return dir==='asc'?x.localeCompare(y):y.localeCompare(x)}
-        x=x===''?-Infinity:parseFloat(x);y=y===''?-Infinity:parseFloat(y);
+        if(x===''||y==='')return Number(x==='')-Number(y==='');
+        x=parseFloat(x);y=parseFloat(y);
         return dir==='asc'?x-y:y-x});
       rows.forEach(function(r){t.tBodies[0].appendChild(r)});
     });
