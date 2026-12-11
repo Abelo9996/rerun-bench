@@ -315,26 +315,34 @@ def to_text(rep: dict, per_task: bool = True) -> str:
         lines += ["", "Comparison"]
         for c in comp:
             lines += _wrap(f"  {c}", indent="  ")
-    if per_task and rep["tasks"]:
+    task_ids = _report_task_ids(rep)
+    if per_task and task_ids:
         lines += ["", "Per task: runs in order (P pass, F fail), pass rate"]
         labels = [chr(ord("A") + i) if len(entries) > 1 else "" for i in range(len(entries))]
         if len(entries) > 1:
             for lab, e in zip(labels, entries, strict=True):
                 lines.append(f"  {lab} = {_name(e)}")
-        tw = max(len(t) for t in rep["tasks"])
+        tw = max(len(t) for t in task_ids)
         cols = []
         for e in entries:
             outs = [len(t["outcomes"]) for t in e["metrics"]["per_task"].values()]
-            cols.append(max(outs, default=1) + 6)
+            width = max(outs, default=1) + 6
+            if e.get("unmeasured_tasks"):
+                width = max(width, len("planned, no attempts"))
+            cols.append(width)
         head = "  " + "task".ljust(tw)
         for lab, w in zip(labels, cols, strict=True):
             head += "  " + (lab or "runs").ljust(w)
         lines.append(head.rstrip())
-        for tid in rep["tasks"]:
+        for tid in task_ids:
             row = "  " + tid.ljust(tw)
             for e, w in zip(entries, cols, strict=True):
                 t = e["metrics"]["per_task"].get(tid)
-                cell = f"{_outcomes(t['outcomes'])} {_pct(t['pass_rate']):>4}" if t else "not run"
+                cell = (
+                    f"{_outcomes(t['outcomes'])} {_pct(t['pass_rate']):>4}"
+                    if t
+                    else _missing_task_label(e, tid)
+                )
                 row += "  " + cell.ljust(w)
             lines.append(row.rstrip())
     lines += ["", f"Definitions: {METRICS_URL}"]
@@ -345,6 +353,15 @@ def _wrap(text: str, width: int = 80, indent: str = "  ") -> list[str]:
     import textwrap
 
     return textwrap.wrap(text, width=width, subsequent_indent=indent, break_on_hyphens=False)
+
+
+def _report_task_ids(rep: dict) -> list[str]:
+    planned_only = {task for entry in rep["entries"] for task in entry.get("unmeasured_tasks", [])}
+    return sorted(set(rep["tasks"]) | planned_only)
+
+
+def _missing_task_label(entry: dict, task_id: str) -> str:
+    return "planned, no attempts" if task_id in entry.get("unmeasured_tasks", []) else "not run"
 
 
 # ---- markdown ---------------------------------------------------------------------------
@@ -445,12 +462,12 @@ def to_markdown(rep: dict) -> str:
     ]
     header = ["Task"] + [_name(e) for e in rep["entries"]]
     rows = []
-    for tid in rep["tasks"]:
+    for tid in _report_task_ids(rep):
         row = [tid]
         for e in rep["entries"]:
             t = e["metrics"]["per_task"].get(tid)
             if not t:
-                row.append("not run")
+                row.append(_missing_task_label(e, tid))
                 continue
             row.append(
                 f"`{_outcomes(t['outcomes'])}` {_pct(t['pass_rate'])}, "
@@ -771,16 +788,13 @@ def to_html(rep: dict) -> str:
     }
     cost_head = "".join(_th(c, cost_tips.get(c, "")) for c in COST_HEAD)
     t_head = "<th>Task</th>" + "".join(f"<th>{e(_name(x))}</th>" for x in rep["entries"])
-    planned_only = {task for entry in rep["entries"] for task in entry.get("unmeasured_tasks", [])}
     t_rows = []
-    for tid in sorted(set(rep["tasks"]) | planned_only):
+    for tid in _report_task_ids(rep):
         tds = [f"<td>{e(tid)}</td>"]
         for ent in rep["entries"]:
             t = ent["metrics"]["per_task"].get(tid)
             if not t:
-                label = (
-                    "planned, no attempts" if tid in ent.get("unmeasured_tasks", []) else "not run"
-                )
+                label = _missing_task_label(ent, tid)
                 tds.append(f"<td class='small'>{label}</td>")
                 continue
             sim = t["approach_similarity"]
